@@ -1,35 +1,45 @@
 # html-publish
 
-`html-publish` publishes private static pages with stable URLs and local Git history. It can also
-render an explicit Markdown input into static HTML before publication
+`html-publish` publishes a private static page at a stable URL and keeps its history in local Git.
+Use a single HTML file or a directory with `index.html` and relative assets. With
+[`--format markdown`](html_publish/guides/core.md#publish-markdown), the publisher renders HTML
+and keeps the Markdown source in the private archive.
 
-The MVP supports first publication, guarded replacement, identical retry, advisory planning, read-only status, verification, history, and guarded restore. The `artifact` group adds durable caller receipts, and the `skills` group reads the bundled version-matched guides offline
+This MVP supports Linux and macOS. It is not ready for production.
+
+| Task | Where to start |
+| --- | --- |
+| Publish a page and update it later | [Use a durable receipt](html_publish/guides/core.md#publish-with-a-durable-receipt). The `artifact` commands save the name, target, and accepted revision beside your source |
+| Call the publisher directly | [Plan and publish a page](html_publish/guides/core.md#work-directly-with-the-publisher). Keep the accepted revision yourself to [guard an update](html_publish/guides/core.md#update-a-page) |
+| Try the CLI locally | [Install the CLI](#install) and [set up a loopback target](#set-up-a-target) |
+| Restore an earlier version | [Restore with a receipt](html_publish/guides/core.md#restore-a-page-with-its-receipt) or [review history and restore directly](html_publish/guides/core.md#verify-review-history-and-restore) |
+| Resolve a conflict or retry after an interruption | [Recovery guide](html_publish/guides/recovery.md) |
+| Look up commands, results, or exit codes | [CLI reference](#current-boundary) and [behavior contract](docs/contract.md#reference-by-topic) |
+| Install, upgrade, check, or roll back the service on `om1` | [Operations guide](docs/operations.md) |
+| Maintain the publisher | [Publisher architecture](docs/architecture.md) and [repository checks](#run-the-checks) |
 
 ## Install
 
-Install a reviewed release from a wheel or a pinned Git source; the path and tag are placeholders
+On a publisher host, use the deployed release as the client. A separate `uv tool` installation
+can send arguments the publisher rejects. On `om1`, [install or upgrade](docs/operations.md#install-or-upgrade)
+with `html-publish-install`.
 
-```sh
-uv tool install --from /path/to/html_publish-0.1.0-py3-none-any.whl html-publish
-uv tool install git+https://github.com/pascalandy/html-publish@<reviewed-tag>
-```
+On a client machine, [install one reviewed release](html_publish/guides/core.md#install) from a
+wheel or a pinned Git source.
 
-Keep one installation per host. On a host that runs the publisher, the deployed release is also the client. On `om1`, [install or upgrade](docs/operations.md#install-or-upgrade) through `html-publish-install`, which moves both. Do not add a `uv tool` copy there. That copy upgrades on its own, and the older publisher then rejects its arguments
+The installed CLI includes both guides for its version. Read them offline without a configuration file.
 
 ```sh
 html-publish skills list
 html-publish skills get core
+html-publish skills get recovery
 ```
-
-## Run the checks
-
-```sh
-just check
-```
-
-`just check` prints nothing when every check passes; `just check -v` streams each check on stderr. `just check --fast` skips the E2E checks. Run `lefthook install` once per clone. The pre-commit hook runs the fast check. The pre-push hook skips the full check only when a push deletes refs and updates no others. [Testing](docs/testing.md) explains the test rules the checks enforce
 
 ## Set up a target
+
+For a local test, run these commands in an empty directory. The publisher config sets the archive
+and runtime paths. The client config points to that publisher. Only loopback tests allow HTTP.
+Other targets require HTTPS.
 
 ```sh
 html-publish config init --role publisher --config publisher.json \
@@ -40,61 +50,47 @@ html-publish config init --role client --config client.json \
   --execution local --publisher-config "$PWD/publisher.json"
 ```
 
+Start the server and leave it running in this terminal.
+
 ```sh
 html-publish --config publisher.json host serve --port 8000
 ```
 
-HTTP is accepted only for explicit loopback tests. A production target must use HTTPS. The [om1 operations guide](docs/operations.md) owns installation, guarded updates, rollback, health checks, and storage ownership for the controlled deployment
-
-## Publish and update
-
-Use the receipt workflow for durable publication across sessions. Names use lowercase letters, digits, and single hyphens, up to 80 characters, and stay stable across updates
-
-```sh
-html-publish --config client.json artifact publish ./page.html --new release-notes
-html-publish --config client.json artifact publish ./page.html
-html-publish --config client.json artifact publish ./docs --new user-guide \
-  --format markdown --entry index.md
-html-publish --config client.json artifact retry --receipt ./page.html.publish
-```
-
-The [core guide](html_publish/guides/core.md) owns the full shell patterns for HTML and Markdown, guarded updates, verify, history, restore, host diagnostics, and the remote helper. The [recovery guide](html_publish/guides/recovery.md) owns error codes, interruption states, and guarded retries
-
-## Help
-
-`html-publish --help` owns command syntax, and `html-publish help <command>` prints the same text as `<command> --help`. `html-publish schema` prints parser-derived command discovery as JSON. `html-publish-remote` forwards the six publisher commands over SSH and emits the same versioned JSON
-
-Every executable follows the [command-line conventions](docs/contract.md#command-line-conventions). A successful command writes only its result to stdout and nothing to stderr. `-v` adds one line per step, `--debug` adds timings and tracebacks, and exit 75 means an identical rerun may succeed
-
-## Platform boundaries
-
-- HTTP is for explicit loopback tests only; production targets require HTTPS
-- Input is one HTML file, an HTML directory with `index.html` and relative assets, or explicit
-  Markdown rendered into static HTML with its source kept in the private archive
-- Readers are controlled by tailnet policy; external assets may still contact external hosts
-- Installed Linux `host setup --apply` manages only its owned user service. `host route setup`
-  previews by default and changes one owned Tailscale Serve path only with explicit `--apply`
-- Linux and macOS are supported; this controlled MVP is not production-ready
+In a second terminal, open the same directory. Use `client.json` for
+[publication with a receipt](html_publish/guides/core.md#publish-with-a-durable-receipt)
+or `publisher.json` for [direct commands](html_publish/guides/core.md#work-directly-with-the-publisher).
 
 ## Current boundary
 
-The MVP implements the first vertical slice of the [publisher architecture](docs/architecture.md). `uv run html-publish --help` owns the current syntax
+`html-publish --help` lists the commands. For one command, `html-publish help artifact publish`
+prints the same help as `html-publish artifact publish --help`. For scripts, `html-publish schema`
+returns command names, options, examples, and effects as JSON.
 
-The configured private host also serves **Mes publications** at `<base_url>_catalogue/`; see
-[contract section S13](docs/contract.md#s13-private-publication-catalogue) for its metadata and
-privacy rules.
+| Purpose | Commands |
+| --- | --- |
+| Manage a receipt | `artifact publish`, `artifact retry`, `artifact status`, `artifact restore` |
+| Address the publisher directly | `plan`, `publish`, `status`, `verify`, `history`, `restore` |
+| Configure or diagnose a target | `config init`, `config show`, `config validate`, `doctor` |
+| Serve pages or configure the host | `host serve`, `host setup`, `host route setup` |
+| Read the bundled guides | `skills list`, `skills get` |
 
-- `plan`, `publish`, `status`, `verify`, `history`, and `restore`
-- `artifact publish`, `artifact retry`, `artifact status`, and `artifact restore`
-- `config init/show/validate`, `doctor`, `host serve/setup`, and `host route setup`
-- `skills list` and `skills get` for the bundled guides
+`html-publish-remote` forwards the six direct commands over SSH and returns the same versioned JSON.
+The [command-line conventions](docs/contract.md#command-line-conventions) cover output, warnings,
+diagnostics, and exit codes for all executables.
 
-## Publish one page
+On Linux, `host setup` and `host route setup` preview changes by default.
+With `--apply`, they manage only their own user service and Tailscale Serve path.
 
-The canonical shell pattern lives in the bundled core guide
+Tailnet policy controls who can read the pages. External assets can still contact external hosts.
+The private host lists pages under **Mes publications** at `<base_url>_catalogue/`. See the
+[catalogue metadata and privacy rules](docs/contract.md#s13-private-publication-catalogue).
 
-```sh
-html-publish skills get core
-```
+## Run the checks
 
-Guarded updates, identical retries, conflict review, and the accepted-revision helper are documented there with the receipt and recovery workflows. The [installed deployment record](docs/evidence/deployment/2026-09-22-om1-installed.md) and the [installed skills record](docs/evidence/skills/2026-09-22-installed-skills-and-authoring.md) cover the deployed `om1` host
+Run `lefthook install` once per clone. For the full suite, run `just check` from the repository root.
+A passing run prints nothing. Use `just check -v` to follow each check or `just check --fast` to
+skip the end-to-end tests. [Testing](docs/testing.md) describes the test rules and Git hooks.
+
+For evidence from the controlled `om1` deployment, see the
+[installed deployment record](docs/evidence/deployment/2026-09-22-om1-installed.md) and
+[installed skills record](docs/evidence/skills/2026-09-22-installed-skills-and-authoring.md).

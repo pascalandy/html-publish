@@ -19,6 +19,16 @@ references such as "S5" or "S7" stay valid.
 The publisher emits `schema_version: 1` JSON. Additive optional fields are allowed. An
 incompatible change to a field's meaning requires a schema version change.
 
+## Reference by topic
+
+| Question | Contract |
+| --- | --- |
+| What does a command return? | [Output and exit codes](#command-line-conventions), [publisher results](#s4-agent-facing-cli-and-results) |
+| Which configuration applies? | [Publisher and client configuration](#explicit-configuration-and-diagnostics) |
+| Which revision guards an update? | [Receipt and accepted revision](#s8-caller-identity-and-safe-handoff), [transaction rules](#s5-one-guarded-transaction) |
+| What does the archive retain? | [Page identity and storage](#s2-identity-and-storage), [recovery and retention](#s7-recovery-and-retention) |
+| What reaches the reader? | [Delivery checks](#s6-delivery-and-freshness), [Markdown rendering](#s12-static-markdown-pages), [private catalogue](#s13-private-publication-catalogue) |
+
 ## Command discovery
 
 `html-publish` keeps `plan`, `publish`, `status`, `verify`, `history`, and `restore` as

@@ -1,49 +1,186 @@
 # Core guide
 
-This guide ships inside html-publish 0.1.0 and matches the installed executable's version.
-Run `html-publish skills get core` to read it offline from any installed checkout.
+Run `html-publish skills get core` to read this guide offline with html-publish 0.1.0.
 
-`html-publish` publishes private static pages at stable URLs with local Git history. Supply HTML
-directly, or opt into Markdown rendering with `--format markdown`. One publication name owns one
-page at one URL. Every accepted revision is archived as an immutable Git commit, and the selected
-release is a symlink swap guarded by the active output revision. Readers see the same URL across
-updates.
+## Publish with a durable receipt
+
+Use `artifact publish` to keep the same private URL across edits and sessions. The publisher
+keeps the page history in local Git. Start with a finished `page.html` and a configured
+`client.json`. For a local test,
+[configure a target](#configure-a-target) first.
+
+Choose an unused name of up to 80 characters. Use lowercase letters and digits with optional
+single hyphens between words. Pass `--new` once.
+
+```sh
+html-publish --config client.json artifact publish ./page.html --new release-notes
+```
+
+On success the command exits 0 and prints JSON. Check that `outcome` is `completed`,
+`verification` is `passed`, and `receipt_persisted` is `true`. Use the returned `url`.
+
+Keep `./page.html.publish` beside the source. This private receipt directory stores the name,
+target, and accepted revision. After editing `page.html`, publish again without `--new`.
+
+```sh
+html-publish --config client.json artifact publish ./page.html
+```
+
+The receipt supplies the accepted revision for the update. A normal publish calls the publisher
+once and verifies delivery. You don't need a separate plan, status, history, or verification
+call. Keep the JSON result. Report browser review and checks from a second client separately.
+
+The default receipt path is `SOURCE.publish`. To choose another location, pass the same
+`--receipt` path on each publish. Keep it outside the source directory you publish.
+
+### Check a receipt or retry a pending attempt
+
+Use `--local-only` to keep the publisher and receipt unchanged. With `artifact publish` it
+checks the source path. With `artifact status` it reads the saved receipt.
+
+```sh
+html-publish artifact status --receipt ./page.html.publish --local-only
+```
+
+To check the host, use the same client configuration. The receipt records the observation
+and keeps the accepted revision.
+
+```sh
+html-publish --config client.json artifact status --receipt ./page.html.publish
+```
+
+If delivery failed or the result is uncertain, retry the pending attempt. Supply the same
+`--config` path because the receipt doesn't store it. The client checks an uncertain result
+before it resends anything. It reuses the original attempt ID and saved input even if you
+edited the source.
+
+```sh
+html-publish --config client.json artifact retry --receipt ./page.html.publish
+```
+
+For conflicts or lost results, run `html-publish skills get recovery` to read the offline guide.
+
+### Restore a page with its receipt
+
+For the local example, read the [saved receipt](#check-a-receipt-or-retry-a-pending-attempt)
+and note its `accepted_revision`. List the history for that page on the same publisher.
+
+```sh
+html-publish --config publisher.json --json history --name release-notes
+```
+
+Choose one entry from `entries`, newest first. Replace `REVISION` below with that entry's
+`archived_revision`. For a target configured over SSH, use
+`html-publish-remote --config client.json history --name release-notes` for the list and
+add `--diff REVISION` for the comparison. If you lack access to history, ask the publisher
+operator for both results.
+
+```sh
+html-publish --config publisher.json --json history --name release-notes --diff REVISION
+```
+
+Check that `diff.from` matches your chosen revision and `diff.to` matches the revision
+accepted by the receipt. If either differs, stop and review the discrepancy. Otherwise,
+replace `COMMIT` below with the `archive_commit` from the same entry. Use the receipt to
+restore the page so it records the result.
+
+Start a guarded restore through the receipt:
+
+```sh
+html-publish --config client.json artifact restore --receipt ./page.html.publish \
+  --archive-commit COMMIT
+```
+
+## Publish Markdown
+
+Pass `--format markdown` on every publish. For a directory, `--entry` selects the file that
+becomes `index.html`. Without it, exactly one of `index.md` and `README.md` must exist at the
+root. For a single `.md` file, the file itself is the entry. Include the whole directory if
+you need neighboring assets.
+
+```sh
+html-publish --config client.json artifact publish ./docs --new user-guide \
+  --format markdown --entry index.md
+```
+
+After editing the files, reuse `./docs.publish` and the same entry.
+
+```sh
+html-publish --config client.json artifact publish ./docs --format markdown --entry index.md
+```
+
+The renderer converts headings, prose, lists, fenced code, tables, links, and images to static
+HTML without network requests. It converts other `.md` files to `.html` at their relative paths
+and copies assets unchanged. It rewrites links to captured Markdown files and unambiguous
+wikilinks. Unresolved links stay visible and produce warnings. The renderer omits leading
+`---` frontmatter and rejects unterminated frontmatter.
+
+The host serves generated pages and copied assets. Git keeps the source and renderer provenance
+in a private record. A source edit that produces identical HTML can advance the record alone.
+The receipt stores both `accepted_revision` and `accepted_record_revision`. Scripts that
+[update Markdown directly](#update-markdown-directly) must supply both revisions.
+
+For retries, the receipt preserves the source, entry, and render profile. A single file keeps its
+`.md` basename. A publisher that cannot use the saved profile reports `unsupported_render_profile`.
+If a legacy receipt lacks the revision of an existing record, review that record and supply
+`--reviewed-record-revision` for the upgrade.
+
+## Add catalogue metadata
+
+The private host lists pages in **Mes publications** at `<base_url>_catalogue/`. To describe
+an HTML page, put the metadata in its `<head>` before publication.
+
+```html
+<meta name="html-publish-catalogue" content='{"title":"Demo","type":"prototype","topics":["Budget"],"projects":["Atlas"],"source_url":"https://github.com/example/project/blob/0123abc/docs/demo.md"}'>
+```
+
+Escape apostrophes and ampersands in the single-quoted HTML `content` attribute.
+
+For Markdown, put the JSON on one line in the entry file's initial frontmatter.
+
+```markdown
+---
+html-publish-catalogue: {"title":"Demo","type":"prototype","topics":["Budget"],"projects":["Atlas"],"source_url":"https://github.com/example/project/blob/0123abc/docs/demo.md"}
+---
+```
+
+Both formats accept `dashboard`, `prototype`, `report`, or `unclassified` for `type`. Omit
+unknown values. Keep local paths out of metadata. For `source_url`, use a GitHub `/blob/` or
+`/tree/` path, or a GitLab `/-/blob/` or `/-/tree/` path. Use HTTPS without credentials,
+queries, fragments, whitespace, or backslashes. The catalogue never fetches the source link.
+
+To link to a directory, use a `tree` URL such as
+`https://github.com/example/project/tree/0123abc/docs`. Pin a commit when the exact source
+revision matters.
 
 ## Install
 
-Install from a built wheel, or from a pinned Git source. The wheel path and the tag below are
-placeholders; use a release you reviewed.
+On a publisher host, use the deployed release as the client. A separate `uv tool` installation
+can upgrade independently and send arguments the publisher rejects. For `om1`, see
+[Host administration](#host-administration).
+
+On a client machine, choose one installation command. Replace the wheel path or tag with a
+reviewed release.
 
 ```sh
 uv tool install --from /path/to/html_publish-0.1.0-py3-none-any.whl html-publish
-uv tool install git+https://github.com/pascalandy/html-publish@<reviewed-tag>
 ```
 
-Keep one installation per host. On a host that runs the publisher, the deployed release is also
-the client. On `om1`, upgrade both with `html-publish-install`, as the operations guide
-describes. Do not add a `uv tool` copy there. That copy upgrades on its own, and the older
-publisher then rejects its arguments.
+```sh
+uv tool install 'git+https://github.com/pascalandy/html-publish@<reviewed-tag>'
+```
 
-Confirm the installation and its version-matched guides:
+Confirm the version and list the bundled guides.
 
 ```sh
 html-publish --version
 html-publish skills list
 ```
 
-## Run the checks
-
-The repository's checks use temporary Git archives, runtime directories, and a controlled
-loopback HTTP server.
-
-```sh
-just check
-```
-
 ## Configure a target
 
-Create both configuration files with `config init`. The publisher file configures storage and
-the canonical base URL. The client file names the target and selects the publisher executable:
+For a loopback test, run `config init` in an empty directory. The publisher file sets the
+storage paths and canonical base URL. The client file selects the target and publisher.
 
 ```sh
 html-publish config init --role publisher --config publisher.json \
@@ -54,47 +191,41 @@ html-publish config init --role client --config client.json \
   --execution local --publisher-config "$PWD/publisher.json"
 ```
 
-HTTP is accepted only for explicit loopback tests. A production target must use HTTPS.
-
-Serve the configured runtime mount during a loopback test:
+Start the local server. Only explicit loopback tests allow HTTP. Other targets require HTTPS.
 
 ```sh
 html-publish --config publisher.json host serve --port 8000
 ```
 
-For an installed Linux tool, preview the user service setup before applying it
-(`host setup --apply`). After setup owns and starts a healthy service, inspect its Tailscale Serve
-route. Route setup previews by default; apply requires the explicit `--apply` flag:
+Leave the server running. In a second terminal, return to the same directory and
+[publish with a durable receipt](#publish-with-a-durable-receipt). The test URL for
+`release-notes` is `http://127.0.0.1:8000/release-notes/`.
 
-```sh
-html-publish --config publisher.json --json host route setup
-html-publish --config publisher.json --json host route setup --apply
-```
+## Work directly with the publisher
 
-Route preview rechecks the owned service and its loopback health. It takes the target port from the
-service record, so the route command has no port or target override. The command reports the
-separate route record, route decision, blockers, and proposed effects without changing state. Apply
-rechecks the selected service, configuration, node, route, and Funnel state before it changes one
-scoped Serve path. It writes pending route ownership before mutation and marks the route owned only
-after an exact postcheck. A matching pending attempt can retry while the selected route remains
-absent and its saved HTTPS-port state matches. An equal route after an uncertain command remains
-pending. A verified owned repeat reports `unchanged` without a Serve write. Route setup reports
-private HTTPS as `not_checked`; apply configures the route but does not prove delivery from a second
-tailnet client. The controlled `om1` deployment below remains a separate workflow.
+Use these commands for existing scripts that manage their own accepted revisions. Direct
+`plan`, `publish`, `status`, `verify`, `history`, and `restore` commands use `publisher.json`.
+They don't update a client receipt. For a page with a receipt, use the
+[`artifact` commands](#publish-with-a-durable-receipt) for changes.
 
-## Publish one page
+The examples use the [local test target](#configure-a-target) and a separate name,
+`direct-notes`. Run them in the same Bash session with `jq` installed. Start with
+`./release-notes.html` as page A.
 
-Inspect the request without persistent writes:
+### Publish one page
+
+Preview the request. This command makes no persistent changes.
 
 ```sh
 html-publish --config publisher.json --json plan \
-  --name release-notes \
+  --name direct-notes \
   --source ./release-notes.html \
   --target http://127.0.0.1:8000/
 ```
 
-Use one helper for every publish that can change the accepted revision. It preserves the
-current value unless both the command and the successful outcome provide a revision:
+Use `accept_publish` to save the accepted revision for HTML updates. It changes the saved
+value only if the command exits 0 and returns an `active_revision` with outcome `published`
+or `unchanged`.
 
 ```sh
 accept_publish() {
@@ -119,106 +250,42 @@ accept_publish() {
 
 accepted_revision=""
 accept_publish \
-  --name release-notes \
+  --name direct-notes \
   --source ./release-notes.html \
   --target http://127.0.0.1:8000/ \
   --request-id attempt-001 || exit 1
 revision_a="$accepted_revision"
 ```
 
-Inspect local saved and selected state without an HTTP request:
+Check the saved and active revisions locally without an HTTP request.
 
 ```sh
 html-publish --config publisher.json --json status \
-  --name release-notes
+  --name direct-notes
 ```
 
-The stable test URL is `http://127.0.0.1:8000/release-notes/`.
+The stable test URL is `http://127.0.0.1:8000/direct-notes/`.
 
-The configured private host also serves **Mes publications** at `<base_url>_catalogue/`. Add
-optional metadata to the exact HTML revision in the document head:
-
-```html
-<meta name="html-publish-catalogue" content='{"title":"Demo","type":"prototype","topics":["Budget"],"projects":["Atlas"],"source_url":"https://github.com/example/project/blob/0123abc/docs/demo.md"}'>
-```
-
-`type` accepts `dashboard`, `prototype`, `report`, or `unclassified`. Omit unknown values rather
-than inventing a category. Use a GitHub `/blob/` or `/tree/` path, or a GitLab `/-/blob/` or
-`/-/tree/` path, with HTTPS and no credentials, query, fragment, whitespace, or backslash. Pin an
-immutable commit ref when the exact historical source matters. HTML-escape the JSON for the
-single-quoted `content` attribute, including apostrophes and ampersands. Do not put local source
-paths in metadata. The catalogue never fetches the source link.
-
-Use a `tree` URL when you want to resume at a project directory, for example
-`https://github.com/example/project/tree/0123abc/docs`.
-
-## Publish Markdown
-
-Markdown is opt-in. A single `.md` file is the entry document. For a directory, pass `--entry`
-when needed; otherwise the publisher selects a sole root `index.md` or `README.md` and reports an
-error if neither or both are present.
-
-To add catalogue metadata, put one JSON payload on one line in the selected entry's initial
-frontmatter:
-
-```markdown
----
-html-publish-catalogue: {"title":"Demo","type":"prototype","topics":["Budget"],"projects":["Atlas"],"source_url":"https://github.com/example/project/blob/0123abc/docs/demo.md"}
----
-```
-
-The renderer strips the frontmatter from public HTML. The source line stays in the private record.
-Use the same metadata fields and repository path rules as the HTML form. Pin an immutable commit
-ref when the exact historical source matters.
-
-The selected entry becomes `index.html`. Other Markdown files become `.html` at their relative
-paths, and other files such as images are copied to the same paths. Headings, prose, lists, fenced
-code, tables, links, and images are rendered into static HTML. Leading `---` frontmatter is hidden;
-unterminated frontmatter fails before publication. Links to captured Markdown files and
-unambiguous wikilinks are rewritten. Unresolved links stay visible and appear in the warnings. The
-renderer makes no network requests.
-
-The generated page and private source record have separate revisions. A source edit that renders
-to the same output advances only the record, without selecting a new page. For a changed Markdown
-publication, pass both current identities to the direct publisher:
-
-```sh
-html-publish --config publisher.json --json publish \
-  --name user-guide --source ./docs --format markdown --entry index.md \
-  --target http://127.0.0.1:8000/ \
-  --expected-revision OUTPUT_REVISION \
-  --expected-record-revision RECORD_REVISION
-```
-
-The `artifact` workflow stores both accepted revisions in its receipt and freezes the source,
-entry, and render profile for retry. A single-file Markdown snapshot retains its `.md` basename.
-The selected publisher checks the frozen profile before publication and reports
-`unsupported_render_profile` if it cannot honor it. A legacy receipt that has no record baseline
-requires an explicit `--reviewed-record-revision` before it can update a publication that already
-has a private record. Source and provenance stay in the archive; only generated pages and copied
-assets are served.
-
-## Update a page
+### Update a page
 
 Use `revision_a` from the successful page A publish. A later `status` result is an
 observation. It does not replace the accepted revision or authorize an update.
 
-After editing the source into page B, preview the guarded replacement:
+Edit `release-notes.html` to create page B. Preview the replacement with A as the expected revision.
 
 ```sh
 html-publish --config publisher.json --json plan \
-  --name release-notes \
+  --name direct-notes \
   --source ./release-notes.html \
   --target http://127.0.0.1:8000/ \
   --expected-revision "$revision_a"
 ```
 
-The plan predicts `update` only while revision A remains active. Publish page B with the same
-expectation:
+If the plan predicts `update`, publish page B with the same expectation.
 
 ```sh
 accept_publish \
-  --name release-notes \
+  --name direct-notes \
   --source ./release-notes.html \
   --target http://127.0.0.1:8000/ \
   --expected-revision "$revision_a" \
@@ -229,160 +296,142 @@ revision_b="$accepted_revision"
 The update keeps the stable URL. A competing update based on revision A returns a conflict.
 Retrying the same page B is `unchanged`, even with revision A as the expectation.
 
-## Verify, review history, and restore
+### Verify, review history, and restore
 
-Revalidate the selected export and probe delivery without changing anything:
+To check the selected export and probe delivery, run `verify`. It makes no changes.
 
 ```sh
 html-publish --config publisher.json --json verify \
-  --name release-notes
+  --name direct-notes
 ```
 
-List the bounded page history with restore identifiers and changed-path summaries:
+Save one page of history. It lists commits newest first, with a summary of changed paths.
 
 ```sh
+page_history="$(
+  html-publish --config publisher.json --json history --name direct-notes
+)" || exit 1
+jq '.entries' <<<"$page_history"
+```
+
+Select the entry you want to review. In this example, the second entry contains page A.
+Take both the output revision and the restore commit from that entry. Compare the output
+with the latest saved content.
+
+```sh
+entry="$(jq -ce '.entries[1]' <<<"$page_history")" || exit 1
+earlier_revision="$(jq -er '.archived_revision' <<<"$entry")" || exit 1
+commit="$(jq -er '.archive_commit' <<<"$entry")" || exit 1
 html-publish --config publisher.json --json history \
-  --name release-notes
+  --name direct-notes --diff "$earlier_revision" || exit 1
 ```
 
-Review what differs between an earlier revision and the latest saved content:
+Check that `diff.from` matches `earlier_revision` and `diff.to` matches `revision_b`.
+If you want the earlier content, restore the commit you just reviewed. The command expects B
+to be active and appends a commit when the saved content changes.
 
 ```sh
-earlier_revision="$(
-  html-publish --config publisher.json --json history \
-    --name release-notes | jq -er '.entries[1].archived_revision'
-)"
-html-publish --config publisher.json --json history \
-  --name release-notes --diff "$earlier_revision"
-```
-
-Restore the page to an earlier archive commit. Restore shares the guarded workflow, expects
-the currently active revision, and appends history rather than rewinding it:
-
-```sh
-commit="$(
-  html-publish --config publisher.json --json history \
-    --name release-notes | jq -er '.entries[-1].archive_commit'
-)"
 html-publish --config publisher.json --json restore \
-  --name release-notes \
+  --name direct-notes \
   --archive-commit "$commit" \
   --target http://127.0.0.1:8000/ \
   --expected-revision "$revision_b" \
   --request-id attempt-restore
 ```
 
-Diagnose configuration, DNS, and route drift without repairing anything:
+To check configuration, DNS, and routing without changing them, use `--host-check`.
 
 ```sh
 html-publish --config publisher.json --json status \
-  --name release-notes --host-check
+  --name direct-notes --host-check
 ```
 
-## Publish with a durable receipt
+### Update Markdown directly
 
-Root help recommends the `artifact` group for durable publication. Names use lowercase
-letters, digits, and single hyphens, up to 80 characters; choose one name per page and keep
-it. A receipt is a private directory kept beside the artifact. It preserves the publication
-name, target, accepted revision, immutable pending bytes, and retry identity across sessions.
-
-Create the first publication with an explicit stable name. Without `--receipt`, the receipt
-directory defaults to `SOURCE.publish`, here `./page.html.publish`:
+For a separate Markdown publication, replace `OUTPUT_REVISION` and `RECORD_REVISION` with
+the accepted output and private record revisions for that page.
 
 ```sh
-html-publish --config client.json artifact publish ./page.html --new release-notes
+html-publish --config publisher.json --json publish \
+  --name direct-guide --source ./docs --format markdown --entry index.md \
+  --target http://127.0.0.1:8000/ \
+  --expected-revision OUTPUT_REVISION \
+  --expected-record-revision RECORD_REVISION
 ```
 
-For a Markdown directory, opt in explicitly and select its entry when implicit selection is not
-enough:
+### Publish through the controlled om1 host
 
-```sh
-html-publish --config client.json artifact publish ./docs --new user-guide \
-  --format markdown --entry index.md
-```
-
-For later edits, use the same artifact and sibling receipt:
-
-```sh
-html-publish --config client.json artifact publish ./page.html
-```
-
-A normal publish makes one publisher call. Do not add plan, status, history, or verify calls
-unless the result requires diagnosis. An explicit local-only request neither invokes the
-publisher nor changes a receipt.
-
-If a result is uncertain or delivery failed, retry the frozen attempt. Keep the same
-`--config`; the receipt does not remember the configuration path. The retry inspects the known
-publication before an uncertain redispatch and never substitutes a current source file for a
-pending snapshot:
-
-```sh
-html-publish --config client.json artifact retry --receipt ./page.html.publish
-```
-
-Read the saved receipt state without invoking a host. This records nothing:
-
-```sh
-html-publish artifact status --receipt ./page.html.publish --local-only
-```
-
-With the selected configuration and without `--local-only`, status records an observation. An
-observation never changes the accepted revision:
-
-```sh
-html-publish --config client.json artifact status --receipt ./page.html.publish
-```
-
-Start a guarded restore through the receipt:
-
-```sh
-html-publish --config client.json artifact restore --receipt ./page.html.publish \
-  --archive-commit COMMIT
-```
-
-Return the tool's JSON and keep browser review, host delivery verification, a separate client
-probe, and receipt persistence as distinct evidence. The recovery guide covers conflict and
-lost result handling.
-
-## Publish through the controlled om1 host
-
-The controlled deployment publishes private artifacts at stable Tailscale HTTPS URLs. On an
-`om1` checkout, install or update the application and check it:
-
-```sh
-just deploy-om1
-just health-om1
-```
-
-Then publish from the working machine:
+With the remote client configuration selected by default, run the direct helper from the
+client machine. Use a fresh name for the first publication.
 
 ```sh
 html-publish-remote publish \
-  --name release-notes \
+  --name direct-notes \
   --source ./release-notes.html
 ```
 
-The remote helper supports all six publisher commands and emits the same versioned JSON as
-local execution. Markdown uploads frozen raw source and assets; the host renders before its
-publication transaction. See the repository's [operations guide](https://github.com/pascalandy/html-publish/blob/main/docs/operations.md)
-for installation, guarded updates, rollback, health checks, storage ownership, and known
-limits.
+The helper forwards all six publisher commands over SSH and returns the same versioned JSON.
+For Markdown, it uploads a snapshot of the source and assets. The host renders the snapshot
+before publication.
+
+## Host administration
+
+### Manage the controlled om1 deployment
+
+On `om1`, install or upgrade the publisher and client together with `html-publish-install`.
+Use a clean checkout and its reviewed commit. The repository shortcut `just deploy-om1`
+skips the installer's machine and revision checks. Run `just health-om1` to check the
+installation. The [operations guide](https://github.com/pascalandy/html-publish/blob/main/docs/operations.md)
+covers installation, upgrades, rollback, health checks, storage ownership, and known limits.
+
+### Configure a separate Linux user service
+
+On a separate Linux account or host, install the wheel with `uv tool install`. Use a dedicated
+publisher configuration with an HTTPS base URL. Preview the user service with `host setup`.
+Use `host setup --apply` to install it. Once the service is healthy, preview its Tailscale
+Serve route with the same configuration.
+
+```sh
+html-publish --config /absolute/path/publisher.json --json host route setup
+```
+
+The preview checks the service and loopback health. It reads the port from the service record
+and reports the route decision, ownership, blockers, and proposed changes. There is no port
+or target override. To apply the reviewed changes, add `--apply`.
+
+```sh
+html-publish --config /absolute/path/publisher.json --json host route setup --apply
+```
+
+Apply rechecks the service, configuration, node, route, and Funnel state before changing one
+Serve path. It records pending ownership first and confirms ownership only after an exact
+match. A pending attempt can retry while the route remains absent and the saved HTTPS port
+state still matches. A matching route after an uncertain result stays pending. Repeating a
+verified setup returns `unchanged` without a Serve write. Route setup reports private HTTPS
+as `not_checked`. Test delivery separately from another tailnet client.
+
+## Run the checks
+
+The repository's checks use temporary Git archives, runtime directories, and a controlled
+loopback HTTP server.
+
+```sh
+just check
+```
 
 ## Boundaries
 
-- One HTML file copied byte-for-byte to `index.html`, an HTML directory with `index.html` and
-  relative assets, or explicit Markdown rendered into static HTML. Markdown source and renderer
-  provenance stay private in the archive.
-- Default limits: 100 MiB of input, 2,000 files, a 120-second command budget.
-- HTTP is for explicit loopback tests only; production targets require HTTPS.
-- Readers are controlled by tailnet policy, not by page names. External assets may contact
-  external hosts; private hosting does not make them private.
-- No Docker, database, publication service, public Funnel, or untrusted-HTML isolation.
-- This is an MVP and is not production-ready.
+- The publisher copies a single HTML file byte for byte to `index.html`. An HTML directory
+  needs `index.html` and its relative assets. For Markdown, [select the format explicitly](#publish-markdown)
+- The default input limits are 100 MiB and 2,000 files. The default command budgets are
+  120 seconds for the publisher and 150 seconds for the artifact client
+- Use HTTP only for explicit loopback tests. Other targets require HTTPS
+- Tailnet policy controls access. External assets can still contact external hosts
+- The MVP uses no Docker, database, publication service, or public Funnel. It cannot isolate
+  untrusted HTML and is not production-ready
 
 ## Migrating from Postplan
 
-Moving an artifact from Postplan to `html-publish` creates a new private URL. The old
-Postplan URL and public access are not preserved. If a rollout fails, keep the local artifact
-as the source of truth; there is no external fallback. Do not delete old pages or content
-archives as part of a cutover; retain them independently.
+Moving a page to `html-publish` gives it a new private URL. The old Postplan URL and public
+access do not carry over. Keep the local artifact if the rollout fails. There is no external
+fallback. Retain old pages and content archives separately.
