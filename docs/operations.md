@@ -1,6 +1,16 @@
 # Controlled om1 deployment
 
-This guide operates the private `html-publish` MVP on `om1`. The deployment keeps application releases separate from publication data and exposes publications through the existing Tailscale HTTPS service
+`om1` serves private pages over Tailscale HTTPS. To publish or update a page, follow the [bundled core guide](../html_publish/guides/core.md#publish-with-a-durable-receipt).
+
+The `html-publish` MVP keeps application releases separate from publication data.
+
+| Task | Where to start |
+| --- | --- |
+| Install or upgrade the publisher on `om1` | Review the [requirements](#requirements), [check the candidate](#check-a-candidate), then [install the checked commit](#install-or-upgrade) |
+| Diagnose a service or HTTPS failure | [Check the service and the Tailscale route](#health-checks) |
+| Recover from an interrupted publication | [Inspect the saved and active revisions](#interrupted-publications) |
+| Restore one page to an earlier revision | Use the [installed `restore` command](#use-the-six-installed-commands). The page keeps its URL |
+| Roll back the application | [Switch to an earlier installed release](#application-rollback). The service restarts and page content stays unchanged |
 
 ## Requirements
 
@@ -220,7 +230,13 @@ PUBLISHER_TARGET=https://om1.donkey-arcturus.ts.net:8444/html-publish/
 	--request-id release-notes-a > publish-a.json
 ```
 
-Continue only when the publish exits 0, reports `published` or `unchanged`, and passes verification. Save its `active_revision` as the accepted A revision and its `archive_commit` as the restore identifier
+Continue only when the publish exits 0, reports `published` or `unchanged`, and passes verification. Save the `active_revision` from `publish-a.json` as the accepted A revision.
+
+Check that `archived_revision` matches that accepted revision before saving `archive_commit` for
+a future restore. An `unchanged` result can serve A while the archive holds a different, pending
+version. If the revisions differ, inspect [the interrupted publication](#interrupted-publications)
+before proceeding. In `history`, find and review the entry whose `archived_revision` matches A.
+Use that entry’s `archive_commit` for A. Stop if you cannot identify the intended entry.
 
 ```sh
 "$HTML_PUBLISH" --config "$PUBLISHER_CONFIG" --json status --name release-notes
@@ -235,11 +251,12 @@ Continue only when the publish exits 0, reports `published` or `unchanged`, and 
 	--expected-revision '<accepted A revision>' --request-id release-notes-b > publish-b.json
 ```
 
-Apply the same success checks before accepting B. Restore A with B as the guard
+Apply the same success checks before accepting B. To restore A, use the commit you verified
+for A and the accepted `active_revision` from `publish-b.json` as the guard.
 
 ```sh
 "$HTML_PUBLISH" --config "$PUBLISHER_CONFIG" --json restore \
-	--name release-notes --archive-commit '<archive_commit from successful A publish>' \
+	--name release-notes --archive-commit '<verified archive_commit for A>' \
 	--target "$PUBLISHER_TARGET" --expected-revision '<accepted B revision>' \
 	--request-id release-notes-restore-a > restore-a.json
 ```
