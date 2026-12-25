@@ -2,7 +2,7 @@
 
 On 2026-09-22, the isolated Tailscale route passed the host, browser, second-device,
 and cleanup matrix for `html_publish.server`. The selected backend is the read-only
-loopback helper permitted by [S6](../../contract.md#s6-delivery-and-freshness).
+loopback helper permitted by [S6](../../reference/contract.md#s6-delivery-and-freshness).
 This record covers a disposable process and publication. It does not prove the
 installed service, reboot recovery, power-loss resilience, or production readiness.
 

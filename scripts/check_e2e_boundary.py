@@ -19,7 +19,7 @@ rule:
   process against real Git, files, and loopback HTTP. It never imports
   html_publish or scripts, never imports unittest.mock, and never borrows
   helpers from tests/isolated/. A test that needs any of those is an isolated
-  test and starts from a failure list. See docs/testing.md.
+  test and starts from a failure list. See docs/reference/testing.md.
 
 examples:
   just check --only e2e-boundary

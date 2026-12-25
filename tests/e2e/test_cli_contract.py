@@ -1,4 +1,4 @@
-"""The command-line contract in docs/contract.md, checked across every in-scope executable.
+"""Command-line contract in docs/reference/contract.md, checked across every in-scope executable.
 
 Each rule has one owning test that walks a table of executables. A signal test never uses a
 timer: a sitecustomize.py hook blocks the named process right after `parse_args` returns, inside

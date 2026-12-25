@@ -36,4 +36,4 @@ Preconditions:
 
 - `curl -I` sends HEAD, which ignores `Range`. Prove a `206` with GET.
 - `curl -f` exits 22 on the `416`. Read the status from the headers instead.
-- `If-Range` gets the whole file even when its date matches. [Contract S6](../../../../docs/contract.md#s6-delivery-and-freshness) owns the reason, and the accepted mix of two revisions' bytes when a seek spans a publication switch.
+- `If-Range` gets the whole file even when its date matches. [Contract S6](../../../../docs/reference/contract.md#s6-delivery-and-freshness) owns the reason, and the accepted mix of two revisions' bytes when a seek spans a publication switch.
