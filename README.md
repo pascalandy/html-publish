@@ -14,14 +14,16 @@ This MVP supports Linux and macOS. It is not ready for production.
 | Try the CLI locally | [Install the CLI](#install) and [set up a loopback target](#set-up-a-target) |
 | Restore an earlier version | [Restore with a receipt](html_publish/guides/core.md#restore-a-page-with-its-receipt) or [review history and restore directly](html_publish/guides/core.md#verify-review-history-and-restore) |
 | Resolve a conflict or retry after an interruption | [Recovery guide](html_publish/guides/recovery.md) |
-| Look up commands, results, or exit codes | [CLI reference](#current-boundary) and [behavior contract](docs/contract.md#reference-by-topic) |
-| Install, upgrade, check, or roll back the service on `om1` | [Operations guide](docs/operations.md) |
-| Maintain the publisher | [Publisher architecture](docs/architecture.md) and [repository checks](#run-the-checks) |
+| Look up commands, results, or exit codes | [CLI reference](#current-boundary) and [behavior contract](docs/reference/contract.md#reference-by-topic) |
+| Install, upgrade, check, or roll back the service on `om1` | [Install or upgrade](docs/how-to/deploy-om1.md), [check health](docs/how-to/health.md), or [roll back](docs/how-to/rollback.md) |
+| Maintain the publisher | [Publisher architecture](docs/explanation/architecture.md) and [repository checks](#run-the-checks) |
+
+[Browse all documentation](docs/INDEX.md) for backup, recovery, storage, and testing.
 
 ## Install
 
 On a publisher host, use the deployed release as the client. A separate `uv tool` installation
-can send arguments the publisher rejects. On `om1`, [install or upgrade](docs/operations.md#install-or-upgrade)
+can send arguments the publisher rejects. On `om1`, [install or upgrade](docs/how-to/deploy-om1.md#install-or-upgrade)
 with `html-publish-install`.
 
 On a client machine, [install one reviewed release](html_publish/guides/core.md#install) from a
@@ -75,7 +77,7 @@ returns command names, options, examples, and effects as JSON.
 | Read the bundled guides | `skills list`, `skills get` |
 
 `html-publish-remote` forwards the six direct commands over SSH and returns the same versioned JSON.
-The [command-line conventions](docs/contract.md#command-line-conventions) cover output, warnings,
+The [command-line conventions](docs/reference/contract.md#command-line-conventions) cover output, warnings,
 diagnostics, and exit codes for all executables.
 
 On Linux, `host setup` and `host route setup` preview changes by default.
@@ -83,13 +85,13 @@ With `--apply`, they manage only their own user service and Tailscale Serve path
 
 Tailnet policy controls who can read the pages. External assets can still contact external hosts.
 The private host lists pages under **Mes publications** at `<base_url>_catalogue/`. See the
-[catalogue metadata and privacy rules](docs/contract.md#s13-private-publication-catalogue).
+[catalogue metadata and privacy rules](docs/reference/contract.md#s13-private-publication-catalogue).
 
 ## Run the checks
 
 Run `lefthook install` once per clone. For the full suite, run `just check` from the repository root.
 A passing run prints nothing. Use `just check -v` to follow each check or `just check --fast` to
-skip the end-to-end tests. [Testing](docs/testing.md) describes the test rules and Git hooks.
+skip the end-to-end tests. [Testing](docs/reference/testing.md) describes the test rules and Git hooks.
 
 For evidence from the controlled `om1` deployment, see the
 [installed deployment record](docs/evidence/deployment/2026-09-22-om1-installed.md) and

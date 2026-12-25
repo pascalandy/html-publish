@@ -2,7 +2,7 @@
 
 Date: 2026-09-28
 
-This record proves the [restore procedure](../../operations.md#restore-from-the-backup) against a clone of the live `om1` archive. The drill restores every page into a throwaway loopback publisher and compares every served file with its archive blob. It reads the live archive and writes only under `/tmp`
+This record proves the [restore procedure](../../how-to/backup.md#restore-from-the-backup) against a clone of the live `om1` archive. The drill restores every page into a throwaway loopback publisher and compares every served file with its archive blob. It reads the live archive and writes only under `/tmp`
 
 ## Tested artifacts
 

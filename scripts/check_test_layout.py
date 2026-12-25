@@ -27,7 +27,7 @@ rule:
   with its failure list. There is no third bucket for after-the-fact unit tests.
   Inside a bucket, test modules are test_*.py and support modules are _*.py.
   A test is a test* method of a unittest.TestCase subclass; unittest never runs
-  a module-level test function. See docs/testing.md.
+  a module-level test function. See docs/reference/testing.md.
 
 examples:
   just check --only test-layout
@@ -36,7 +36,7 @@ examples:
 SKIPPED_TREES = frozenset({"tests", ".venv", "venv", "build", "dist", "node_modules"})
 FIX_BUCKET = (
     "fix: move it to tests/e2e/ if it drives a shipped executable, "
-    "otherwise to tests/isolated/ with a failure list (docs/testing.md)"
+    "otherwise to tests/isolated/ with a failure list (docs/reference/testing.md)"
 )
 
 log = logging.getLogger("check-test-layout")

@@ -232,7 +232,7 @@ class RuleScriptTest(unittest.TestCase):
                 {"tests/test_loose.py": "def test_x() -> None:\n    assert True\n"},
                 "error: tests/test_loose.py: [test-layout] file outside a test bucket; "
                 "fix: move it to tests/e2e/ if it drives a shipped executable, "
-                "otherwise to tests/isolated/ with a failure list (docs/testing.md)\n",
+                "otherwise to tests/isolated/ with a failure list (docs/reference/testing.md)\n",
             ),
             (
                 "check_test_layout",

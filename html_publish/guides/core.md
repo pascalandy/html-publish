@@ -381,7 +381,7 @@ before publication.
 On `om1`, install or upgrade the publisher and client together with `html-publish-install`.
 Use a clean checkout and its reviewed commit. The repository shortcut `just deploy-om1`
 skips the installer's machine and revision checks. Run `just health-om1` to check the
-installation. The [operations guide](https://github.com/pascalandy/html-publish/blob/main/docs/operations.md)
+installation. The [operations guide](https://github.com/pascalandy/html-publish/blob/main/docs/INDEX.md)
 covers installation, upgrades, rollback, health checks, storage ownership, and known limits.
 
 ### Configure a separate Linux user service

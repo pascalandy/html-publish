@@ -33,7 +33,7 @@ rules:
                     to wrap one for fault injection, read it as a plain attribute
                     with a targeted pyright ignore, never through getattr or __dict__
   private-pragma    tests must not silence pyright's reportPrivateUsage
-  See docs/testing.md.
+  See docs/reference/testing.md.
 
 examples:
   just check --only test-smells

@@ -23,7 +23,7 @@ The final test suite passed all 38 tests after the deployment and redirect corre
 
 ## Deployment result
 
-The repeatable installer created the persistent layout documented in [operations.md](../../operations.md), activated the user service, and installed this route
+The repeatable installer created the persistent layout documented in [operations.md](../../reference/om1.md#storage-and-ownership), activated the user service, and installed this route
 
 ```text
 https://om1.donkey-arcturus.ts.net:8444/html-publish/

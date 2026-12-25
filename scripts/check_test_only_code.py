@@ -23,7 +23,7 @@ rule:
   [project.scripts] entry point. A definition only tests reach is a test-only
   seam; delete it, or move its test to the real boundary. Matching is by name,
   so a shared name anywhere in product code counts as a caller.
-  See docs/testing.md.
+  See docs/reference/testing.md.
 
 examples:
   just check --only test-only-code

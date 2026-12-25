@@ -1,6 +1,6 @@
 """Command-line conventions shared by the four installed executables.
 
-docs/contract.md "Command-line conventions" owns the behavior: help wins over every other
+docs/reference/contract.md "Command-line conventions" owns the behavior: help wins over every other
 argument, usage errors name a corrected command, every help text lists its exit codes, stderr
 has three levels, and SIGINT or SIGTERM ends a command with 130 or 143 and no traceback.
 """

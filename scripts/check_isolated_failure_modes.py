@@ -27,7 +27,7 @@ rule:
 
   Each test's docstring names the failure IDs it proves, such as \"\"\"Proves F2.\"\"\".
   Every listed failure needs at least one test, and every test cites a listed
-  failure. See docs/testing.md.
+  failure. See docs/reference/testing.md.
 
 examples:
   just check --only isolated-failure-modes

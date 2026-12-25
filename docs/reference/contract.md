@@ -8,13 +8,13 @@ this file instead of restating behavior.
 The section numbers S1 through S10 match the issue text that preceded this file, so older issue
 references such as "S5" or "S7" stay valid.
 
-- [Publisher architecture](architecture.md) records how the modules realize this contract today.
-- The [README current boundary](../README.md#current-boundary) lists the commands implemented in
+- [Publisher architecture](../explanation/architecture.md) records how the modules realize this contract today.
+- The [README current boundary](../../README.md#current-boundary) lists the commands implemented in
   this MVP. `uv run html-publish --help` owns their current syntax.
-- The [dated acceptance audit](evidence/audit/2026-09-21-issues-2-3-4.md) separates contract
+- The [dated acceptance audit](../evidence/audit/2026-09-21-issues-2-3-4.md) separates contract
   requirements, implemented behavior, and recorded evidence.
-- [Operations](operations.md) records the controlled `om1` deployment workflow.
-- [Evidence](evidence/) records acceptance results and remaining checks.
+- [Operations](../how-to/deploy-om1.md) records the controlled `om1` deployment workflow.
+- [Evidence](../evidence/) records acceptance results and remaining checks.
 
 The publisher emits `schema_version: 1` JSON. Additive optional fields are allowed. An
 incompatible change to a field's meaning requires a schema version change.

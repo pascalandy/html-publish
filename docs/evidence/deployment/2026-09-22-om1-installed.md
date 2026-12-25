@@ -72,7 +72,7 @@ Timeout left final revision observations null because the command budget expired
 
 ## Reproduce within a named maintenance window
 
-The [operations guide](../../operations.md) owns the installed six-command workflow. These commands reproduce the installer sequence with the same pinned source. Repeating them changes the installed application and requires a separately named maintenance target
+The [operations guide](../../how-to/publish-om1.md#use-the-six-installed-commands) owns the installed six-command workflow. These commands reproduce the installer sequence with the same pinned source. Repeating them changes the installed application and requires a separately named maintenance target
 
 ```sh
 SOURCE=/home/pascal/.t3/worktrees/html-publish/release-install-44b6da0

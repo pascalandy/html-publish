@@ -41,7 +41,7 @@ rule:
   - counts a skip raised in setUpClass or setUpModule for the tests it covers,
   - lists a rerun command per test, and
   - still matches the sha256 of every record file.
-  See docs/testing.md.
+  See docs/reference/testing.md.
 
 examples:
   just check --only e2e --only e2e-artifacts
